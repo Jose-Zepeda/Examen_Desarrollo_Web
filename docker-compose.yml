@@ -11,7 +11,7 @@ services:
       MYSQL_USER: pedidos_user
       MYSQL_PASSWORD: pedidos_pass
     ports:
-      - "3306:3306"
+      - "3307:3306"  # Puerto externo 3307 para evitar conflicto
     volumes:
       - mariadb_data:/var/lib/mysql
     networks:
@@ -31,7 +31,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      - "5433:5432"  # Puerto externo 5433 para evitar conflicto
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:

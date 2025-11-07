@@ -1,6 +1,12 @@
-# Sistema de Gestión Empresarial - Examen Final Desarrollo Web
+# 🏢 Sistema de Gestión Empresarial - Examen Final Desarrollo Web
 
 Sistema completo de gestión de pedidos y facturas utilizando arquitectura de microservicios con Java 17, Spring Boot, Next.js y bases de datos relacionales.
+
+## 🎉 NOVEDADES: Facturación Automática Implementada
+
+**Cuando creas un pedido, el sistema automáticamente genera una factura asociada en el Componente B.**
+
+Ver detalles completos en: [`MEJORAS_IMPLEMENTADAS.md`](MEJORAS_IMPLEMENTADAS.md)
 
 ## 📋 Tabla de Contenidos
 
@@ -149,8 +155,8 @@ docker-compose up -d
 ```
 
 Esto iniciará:
-- MariaDB en el puerto 3306
-- PostgreSQL en el puerto 5432
+- MariaDB en el puerto **3307** (puerto modificado para evitar conflictos)
+- PostgreSQL en el puerto **5433** (puerto modificado para evitar conflictos)
 
 ### Paso 3: Compilar el Componente C
 
@@ -160,7 +166,20 @@ mvn clean install
 cd ..
 ```
 
-### Paso 4: Iniciar el Componente A
+### Paso 4: Iniciar el Componente B (PRIMERO)
+
+⚠️ **IMPORTANTE**: Iniciar Componente B antes que A para crear el proveedor por defecto.
+
+```bash
+cd Componente_B
+mvn spring-boot:run
+```
+
+El servicio estará disponible en `http://localhost:8082`
+
+Espera a ver el mensaje: `Started ComponenteBApplication`
+
+### Paso 5: Iniciar el Componente A (SEGUNDO - en otra terminal)
 
 ```bash
 cd Componente_A
@@ -169,14 +188,7 @@ mvn spring-boot:run
 
 El servicio estará disponible en `http://localhost:8081`
 
-### Paso 5: Iniciar el Componente B (en otra terminal)
-
-```bash
-cd Componente_B
-mvn spring-boot:run
-```
-
-El servicio estará disponible en `http://localhost:8082`
+Espera a ver el mensaje: `Started ComponenteAApplication`
 
 ### Paso 6: Iniciar el Frontend (en otra terminal)
 
@@ -189,6 +201,18 @@ npm run dev
 La aplicación web estará disponible en `http://localhost:3000`
 
 ## 💻 Uso
+
+### 🎯 Flujo Recomendado con Facturación Automática
+
+1. **Crear un cliente** en el frontend (http://localhost:3000/clientes)
+2. **Crear un pedido** para ese cliente (http://localhost:3000/pedidos)
+3. **✨ El sistema genera automáticamente una factura** con:
+   - Proveedor: Empresa Interna - Ventas (ID: 1)
+   - Subtotal: Total del pedido
+   - Impuestos: 12% IVA
+   - Descripción: Incluye código del pedido, cliente y productos
+   - Vencimiento: 30 días desde emisión
+4. **Ver la factura generada** en http://localhost:3000/facturas
 
 ### Componente A - Gestión de Pedidos
 
@@ -354,7 +378,40 @@ Dependencia de abstracciones, no de implementaciones:
 
 ## 🔄 Flujo Circular de Integración
 
-El **Componente C** implementa el flujo circular invocando endpoints del **Componente A**:
+### Facturación Automática (Componente A → Componente B)
+
+Cuando se crea un pedido en el **Componente A**, automáticamente se genera una factura en el **Componente B**:
+
+```java
+// En PedidoService.java (Componente A)
+@Transactional
+public PedidoResponseDTO registrarPedido(PedidoRequestDTO request) {
+    // 1. Guardar el pedido
+    Pedido pedido = guardarPedido(request);
+    
+    // 2. Generar factura automáticamente
+    generarFacturaAutomatica(pedido);
+    
+    return convertirADTO(pedido);
+}
+
+private void generarFacturaAutomatica(Pedido pedido) {
+    try {
+        // Llamar al Componente B vía Feign Client
+        FacturaRequestDTO facturaRequest = construirFacturaRequest(pedido);
+        FacturaResponseDTO factura = componenteBClient.crearFactura(facturaRequest);
+        
+        logger.info("Factura generada automáticamente: {}", factura.getCodigoUnico());
+    } catch (Exception e) {
+        // El pedido se guarda aunque falle la factura
+        logger.error("Error al generar factura automática", e);
+    }
+}
+```
+
+### Comunicación C → A (Validación)
+
+El **Componente C** también puede invocar al **Componente A** para validaciones:
 
 ```java
 // En IntegracionService.java

@@ -28,7 +28,7 @@ public class DetallePedido {
     @JoinColumn(name = "pedido_id", nullable = false)
     private Pedido pedido;
 
-    @Column(nullable = false, length = 50)
+    @Column(nullable = true, length = 50)
     private String codigoProducto;
 
     @Column(nullable = false, length = 200)

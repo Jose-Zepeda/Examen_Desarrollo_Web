@@ -61,6 +61,8 @@ public class Pedido {
     public enum EstadoPedido {
         PENDIENTE,
         PROCESANDO,
+        ENVIADO,
+        ENTREGADO,
         COMPLETADO,
         CANCELADO
     }

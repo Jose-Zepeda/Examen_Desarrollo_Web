@@ -22,6 +22,8 @@ public class PedidoRequestDTO {
     @NotNull(message = "El ID del cliente es obligatorio")
     private Long clienteId;
 
+    private Long proveedorId; // Opcional: si no se envía, usa el proveedor por defecto
+
     @NotEmpty(message = "El pedido debe tener al menos un detalle")
     @Valid
     private List<DetallePedidoDTO> detalles;

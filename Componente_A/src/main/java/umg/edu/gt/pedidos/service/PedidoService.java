@@ -2,13 +2,13 @@ package umg.edu.gt.pedidos.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import umg.edu.gt.logistica.models.Producto;
 import umg.edu.gt.logistica.utils.CalculosLogistica;
-import umg.edu.gt.pedidos.dto.DetallePedidoDTO;
-import umg.edu.gt.pedidos.dto.PedidoRequestDTO;
-import umg.edu.gt.pedidos.dto.PedidoResponseDTO;
+import umg.edu.gt.pedidos.client.ComponenteBClient;
+import umg.edu.gt.pedidos.dto.*;
 import umg.edu.gt.pedidos.entity.Cliente;
 import umg.edu.gt.pedidos.entity.DetallePedido;
 import umg.edu.gt.pedidos.entity.Pedido;
@@ -17,6 +17,7 @@ import umg.edu.gt.pedidos.repository.ClienteRepository;
 import umg.edu.gt.pedidos.repository.PedidoRepository;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -34,6 +35,17 @@ public class PedidoService {
 
     private final PedidoRepository pedidoRepository;
     private final ClienteRepository clienteRepository;
+    private final ComponenteBClient componenteBClient;
+    
+    @Value("${facturacion.proveedor.id.default:1}")
+    private Long proveedorIdDefault;
+    
+    @Value("${facturacion.impuesto.porcentaje:0.12}")
+    private Double impuestoPorcentaje;
+    
+    @Value("${facturacion.dias.vencimiento:30}")
+    private Integer diasVencimiento;
+    
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     /**
@@ -85,6 +97,7 @@ public class PedidoService {
     /**
      * Registra un nuevo pedido.
      * Utiliza el Componente C para calcular el total.
+     * Genera automáticamente una factura en el Componente B.
      */
     public PedidoResponseDTO registrarPedido(PedidoRequestDTO request) {
         log.info("Registrando nuevo pedido para cliente ID: {}", request.getClienteId());
@@ -134,7 +147,55 @@ public class PedidoService {
         pedido = pedidoRepository.save(pedidoFinal);
         log.info("Pedido registrado exitosamente con código: {}", codigo);
 
+        // Generar factura automáticamente
+        try {
+            // Usar el proveedorId del request si se proporcionó, sino usar el default
+            Long proveedorIdParaFactura = request.getProveedorId() != null ? request.getProveedorId() : proveedorIdDefault;
+            generarFacturaAutomatica(pedido, cliente, proveedorIdParaFactura);
+        } catch (Exception e) {
+            log.error("Error al generar factura automática para pedido {}: {}", codigo, e.getMessage());
+            // No lanzamos la excepción para que el pedido se guarde aunque falle la factura
+        }
+
         return convertirAResponseDTO(pedido);
+    }
+
+    /**
+     * Genera una factura automáticamente en el Componente B.
+     */
+    private void generarFacturaAutomatica(Pedido pedido, Cliente cliente, Long proveedorId) {
+        log.info("Generando factura automática para pedido: {} con proveedor ID: {}", pedido.getCodigo(), proveedorId);
+
+        // Calcular impuesto (IVA 12%)
+        BigDecimal subtotal = pedido.getTotal();
+        BigDecimal impuestos = subtotal.multiply(BigDecimal.valueOf(impuestoPorcentaje));
+        
+        // Construir descripción con productos
+        StringBuilder descripcion = new StringBuilder();
+        descripcion.append("Factura automática - Pedido: ").append(pedido.getCodigo()).append("\n");
+        descripcion.append("Cliente: ").append(cliente.getNombre()).append(" ").append(cliente.getApellido()).append("\n");
+        descripcion.append("Productos:\n");
+        pedido.getDetalles().forEach(detalle -> {
+            descripcion.append("- ").append(detalle.getNombreProducto())
+                    .append(" x").append(detalle.getCantidad())
+                    .append(" = Q").append(detalle.getSubtotal())
+                    .append("\n");
+        });
+
+        // Crear factura
+        FacturaRequestDTO facturaRequest = FacturaRequestDTO.builder()
+                .proveedorId(proveedorId)
+                .numeroFactura(CalculosLogistica.generarCodigoUnico("FACT"))
+                .fechaEmision(LocalDate.now())
+                .fechaVencimiento(LocalDate.now().plusDays(diasVencimiento))
+                .subtotal(subtotal)
+                .impuestos(impuestos)
+                .descuentos(BigDecimal.ZERO)
+                .descripcion(descripcion.toString())
+                .build();
+
+        FacturaResponseDTO facturaCreada = componenteBClient.crearFactura(facturaRequest);
+        log.info("Factura generada automáticamente: {} para proveedor ID: {}", facturaCreada.getNumeroFactura(), proveedorId);
     }
 
     /**

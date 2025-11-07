@@ -17,7 +17,6 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class DetallePedidoDTO {
 
-    @NotBlank(message = "El código del producto es obligatorio")
     @Size(max = 50, message = "El código del producto no puede exceder 50 caracteres")
     private String codigoProducto;
 
