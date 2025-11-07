@@ -1,0 +1,19 @@
+Tomar en cuenta todas estas consideraciones:
+
+- Se debe usar la librería FeinsClient para el consumo de APIs
+- Todo se debe administrar por una interfaz web con next.js
+- Se debe seguir el formato SOLID en todo el proyecto.
+- Se debe ir dejando trazabilidad con commits semánticos, que sean simples y no crear commits de guias innecesarios.
+- Que no hayan incompatibilidades de versiones de Java ya que se debe hacer uso de Java17.
+- El componente A solo debe tener la capacidad de registrar pedidos, listar pedidos, y consultar clientes.
+- EL componente B solo debe tener la capacidad de registrar facturas, listar facturas, y consultar proveedores.
+- El componente A debe tener persistencia con JPA y MariaDB.
+- El componente A debe tener persistencia con JPA y PostgreSQL.
+- El componente C debe ser empaquetado como dependencia JAR e importado en los componentes A y B.
+- Uno de los métodos del componente C debe invocar a un endpoint del Componente A o B,
+completando un flujo circular de integración.
+- Documentar endpoints en formato OpenAPI 3 (.yaml o .json), openapiA.yaml → Componente A, openapiB.yaml → Componente B
+- codificación adecuada de respuestas (201, 400, 404).
+- components.schemas correctamente definidos.
+- El proyecto debe seguir la arquitectura proporcionada con la imagen.
+- En el componente C tomar en cuenta los siguientes métodos calcularTotal(List<Producto>), generarCodigoUnico(String tipoEntidad).

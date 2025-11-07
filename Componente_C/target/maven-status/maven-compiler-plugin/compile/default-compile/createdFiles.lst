@@ -1,0 +1,7 @@
+umg\edu\gt\logistica\models\Producto.class
+umg\edu\gt\logistica\client\ComponenteAClient.class
+umg\edu\gt\logistica\utils\CalculosLogistica.class
+umg\edu\gt\logistica\service\IntegracionService.class
+umg\edu\gt\logistica\models\Producto$ProductoBuilder.class
+umg\edu\gt\logistica\dto\PedidoResponseDTO$PedidoResponseDTOBuilder.class
+umg\edu\gt\logistica\dto\PedidoResponseDTO.class

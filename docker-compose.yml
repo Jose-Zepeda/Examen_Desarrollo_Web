@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # MariaDB para Componente A (Pedidos)
+  mariadb:
+    image: mariadb:11.1
+    container_name: pedidos_mariadb
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: pedidos_db
+      MYSQL_USER: pedidos_user
+      MYSQL_PASSWORD: pedidos_pass
+    ports:
+      - "3307:3306"  # Puerto externo 3307 para evitar conflicto
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - examen_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL para Componente B (Facturas)
+  postgres:
+    image: postgres:16
+    container_name: facturas_postgres
+    environment:
+      POSTGRES_DB: facturas_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"  # Puerto externo 5433 para evitar conflicto
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - examen_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mariadb_data:
+    driver: local
+  postgres_data:
+    driver: local
+
+networks:
+  examen_network:
+    driver: bridge
