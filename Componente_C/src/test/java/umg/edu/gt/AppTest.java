@@ -1,38 +1,40 @@
 package umg.edu.gt;
 
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import umg.edu.gt.logistica.utils.CalculosLogistica;
+import umg.edu.gt.logistica.models.Producto;
+
+import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.List;
 
 /**
- * Unit test for simple App.
+ * Unit tests para Componente C.
  */
-public class AppTest 
-    extends TestCase
-{
-    /**
-     * Create the test case
-     *
-     * @param testName name of the test case
-     */
-    public AppTest( String testName )
-    {
-        super( testName );
+public class AppTest {
+
+    @Test
+    public void testCalcularTotal() {
+        List<Producto> productos = Arrays.asList(
+            Producto.builder()
+                .precio(BigDecimal.valueOf(100))
+                .cantidad(2)
+                .build(),
+            Producto.builder()
+                .precio(BigDecimal.valueOf(50))
+                .cantidad(3)
+                .build()
+        );
+        
+        BigDecimal total = CalculosLogistica.calcularTotal(productos);
+        assertEquals(BigDecimal.valueOf(350), total);
     }
 
-    /**
-     * @return the suite of tests being tested
-     */
-    public static Test suite()
-    {
-        return new TestSuite( AppTest.class );
-    }
-
-    /**
-     * Rigourous Test :-)
-     */
-    public void testApp()
-    {
-        assertTrue( true );
+    @Test
+    public void testGenerarCodigoUnico() {
+        String codigo = CalculosLogistica.generarCodigoUnico("PEDIDO");
+        assertNotNull(codigo);
+        assertTrue(codigo.startsWith("PEDIDO-"));
     }
 }
